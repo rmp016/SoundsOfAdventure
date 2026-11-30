@@ -866,7 +866,7 @@ function render() {
 
         const fileInp = document.createElement('input');
         fileInp.type = 'file';
-        fileInp.accept = 'audio/*';
+        fileInp.accept = 'accept=".mp3,.wav,.m4a,.aac,.ogg,.flac,audio/mpeg,audio/mp4,audio/wav,audio/x-m4a"';
         fileInp.addEventListener('change', async function(e) {
           const f = e.target.files[0];
           if (!f) return;
