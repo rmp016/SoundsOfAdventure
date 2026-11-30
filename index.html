@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SoundScape">
+<title>SoundScape Studio</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface-2: #242836;
+    --border: #2f3548;
+    --text: #f3f4f6;
+    --muted: #9ca3af;
+    --accent: #6366f1;
+    --combat: #ef4444;
+    --explore: #10b981;
+    --safe-top: env(safe-area-inset-top, 20px);
+    --safe-bottom: env(safe-area-inset-bottom, 20px);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding-top: var(--safe-top);
+    padding-bottom: calc(var(--safe-bottom) + 32px);
+    user-select: none;
+  }
+  input[type="text"] {
+    user-select: text;
+    -webkit-user-select: text;
+    width: 100%;
+    background: #11131a;
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 10px;
+    border-radius: 8px;
+    font-size: 14px;
+  }
+  #splash {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: radial-gradient(circle at 50% 30%, #1e2235 0%, #0b0d13 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 32px;
+    text-align: center;
+    transition: opacity 0.35s ease, visibility 0.35s ease;
+  }
+  #splash.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+  .splash-icon {
+    width: 84px; height: 84px; border-radius: 22px;
+    background: linear-gradient(135deg, #6366f1, #ec4899);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 38px; margin-bottom: 20px;
+    box-shadow: 0 12px 32px rgba(99, 102, 241, 0.4);
+  }
+  .btn-enter {
+    background: var(--accent); color: #fff; border: none;
+    padding: 16px 36px; font-size: 17px; font-weight: 700;
+    border-radius: 16px; cursor: pointer;
+  }
+  header {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(15, 17, 23, 0.92);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 16px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  header h1 { font-size: 17px; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  button {
+    font-family: inherit; border: none; border-radius: 10px;
+    font-weight: 600; cursor: pointer;
+  }
+  button:active { transform: scale(0.96); }
+  .btn-sm { padding: 8px 12px; font-size: 13px; background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+  .btn-primary { background: var(--accent); color: #fff; border: none; }
+  .btn-danger { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); }
+  .container { padding: 16px; max-width: 660px; margin: 0 auto; }
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 16px; margin-bottom: 14px;
+  }
+  .sec-title {
+    font-size: 13px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.5px; color: var(--muted); margin: 0;
+  }
+  .music-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
+  .music-pad {
+    background: var(--surface-2); border: 2px solid var(--border);
+    border-radius: 14px; padding: 14px 10px; text-align: center; cursor: pointer;
+  }
+  .music-pad.active-explore { background: rgba(16, 185, 129, 0.18); border-color: var(--explore); }
+  .music-pad.active-combat { background: rgba(239, 68, 68, 0.18); border-color: var(--combat); }
+  .slider-row {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--surface-2); padding: 10px 12px; border-radius: 12px;
+    font-size: 12px; color: var(--muted);
+  }
+  input[type="range"] { width: 100%; accent-color: #fff; }
+  .env-item {
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 14px; padding: 12px; margin-top: 10px;
+  }
+  .env-item.playing { border-color: var(--accent); background: rgba(99, 102, 241, 0.14); }
+  .pill {
+    font-size: 11px; padding: 3px 8px; border-radius: 999px;
+    background: rgba(255,255,255,0.08); color: var(--muted); font-weight: 700;
+  }
+  .env-item.playing .pill { background: var(--accent); color: #fff; }
+  .os-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+  .os-pad {
+    min-height: 82px; background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 12px; padding: 8px; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center;
+    font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+  .os-pad.flash { transform: scale(0.93); filter: brightness(1.35); }
+  .file-btn {
+    display: inline-block; padding: 7px 10px; background: #2d3348; color: #fff;
+    border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  }
+  input[type="file"] { display: none; }
+  input[type="color"] { width: 38px; height: 34px; border: none; background: none; padding: 0; }
+  .edit-divider { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); display: flex; flex-direction: column; gap: 8px; }
+  .empty { text-align: center; color: var(--muted); font-size: 13px; padding: 14px; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div id="splash">
+  <div class="splash-icon">🎛️</div>
+  <h1 style="margin:0 0 8px">SoundScape Studio</h1>
+  <p style="color:var(--muted);max-width:270px;margin:0 0 28px;line-height:1.45">Custom layered soundboards with adaptive music, environment loops, and one-shots.</p>
+  <button type="button" class="btn-enter" id="btnEnter">Enter Studio</button>
+</div>
+
+<header>
+  <div class="row" style="min-width:0">
+    <button type="button" class="btn-sm hidden" id="btnBack">← Library</button>
+    <h1 id="headerTitle">Soundscape Library</h1>
+  </div>
+  <div class="row">
+    <button type="button" class="btn-sm hidden" id="btnStop">⏹ Stop</button>
+    <button type="button" class="btn-sm hidden" id="btnEdit">✏️ Edit</button>
+    <button type="button" class="btn-sm btn-primary" id="btnNew">+ New</button>
+  </div>
+</header>
+
+<div class="container" id="libraryView"></div>
+
+<div class="container hidden" id="boardView">
+  <div class="card hidden" id="metaCard">
+    <div class="row" style="margin-bottom:10px">
+      <span class="sec-title">Soundscape Appearance</span>
+      <button type="button" class="btn-sm btn-danger" id="btnDelBoard">Delete Board</button>
+    </div>
+    <div class="row">
+      <input type="text" id="inpBoardName" placeholder="Soundscape Name">
+      <input type="color" id="inpBoardColor" value="#6366f1">
+    </div>
+  </div>
+
+  <!-- SECTION 1: MUSIC -->
+  <div class="card">
+    <div class="row">
+      <h2 class="sec-title">1. Music State</h2>
+      <span id="musicStatus" style="font-size:12px;color:var(--muted)">Stopped</span>
+    </div>
+    <div class="music-grid">
+      <div class="music-pad" id="padExplore">
+        <div style="font-weight:700;font-size:15px" id="lblExplore">🌲 Exploration</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:4px" id="fileExploreName">No audio loaded</div>
+        <div class="edit-divider hidden" id="editExploreBox">
+          <input type="text" id="inpExploreLabel" placeholder="Track Label">
+          <label class="file-btn">Upload Audio<input type="file" accept="audio/*" id="fileExploreInput"></label>
+        </div>
+      </div>
+      <div class="music-pad" id="padCombat">
+        <div style="font-weight:700;font-size:15px" id="lblCombat">⚔️ Combat</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:4px" id="fileCombatName">No audio loaded</div>
+        <div class="edit-divider hidden" id="editCombatBox">
+          <input type="text" id="inpCombatLabel" placeholder="Track Label">
+          <label class="file-btn">Upload Audio<input type="file" accept="audio/*" id="fileCombatInput"></label>
+        </div>
+      </div>
+    </div>
+    <div class="slider-row">
+      <strong>VOL</strong>
+      <input type="range" id="musicVolSlider" min="0" max="1" step="0.01" value="0.8">
+      <span id="musicVolText" style="min-width:34px;text-align:right">80%</span>
+    </div>
+  </div>
+
+  <!-- SECTION 2: ENVIRONMENT LOOPS -->
+  <div class="card">
+    <div class="row">
+      <h2 class="sec-title">2. Environment Loops (<span id="envCount">0</span>/6)</h2>
+      <button type="button" class="btn-sm btn-primary hidden" id="btnAddEnv">+ Add Loop</button>
+    </div>
+    <div id="envList"></div>
+  </div>
+
+  <!-- SECTION 3: ONE-SHOTS -->
+  <div class="card">
+    <div class="row">
+      <h2 class="sec-title">3. One-Shot FX (<span id="osCount">0</span>/12)</h2>
+      <button type="button" class="btn-sm btn-primary hidden" id="btnAddOs">+ Add FX</button>
+    </div>
+    <div class="os-grid" id="osGrid"></div>
+  </div>
+</div>
+
+<script>
+(function() {
+  let db = null;
+  let boards = [];
+  let currentBoard = null;
+  let isEditMode = false;
+  let activeMusic = null;
+  const musicPlayer = new Audio();
+  musicPlayer.loop = true;
+  musicPlayer.playsInline = true;
+
+  const envPlayers = new Map();
+  const urlCache = new Map();
+
+  function uid() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  }
+
+  /* --- STORAGE (IndexedDB with LocalStorage fallback) --- */
+  function openDB() {
+    return new Promise(function(resolve) {
+      try {
+        const req = indexedDB.open('SoundScapeDB_v2', 1);
+
+
+      req.onupgradeneeded = function(e) {
+        const d = e.target.result;
+        if (!d.objectStoreNames.contains('boards')) d.createObjectStore('boards', { keyPath: 'id' });
+        if (!d.objectStoreNames.contains('audio')) d.createObjectStore('audio', { keyPath: 'id' });
+      };
+      req.onsuccess = function() { db = req.result; resolve(); };
+      req.onerror = function() { resolve(); };
+    } catch (e) { resolve(); }
+  });
+}
+
+function dbPut(store, val) {
+  return new Promise(function(resolve) {
+    if (!db) {
+      if (store === 'boards') {
+        try { localStorage.setItem('ss_boards_v2', JSON.stringify(boards)); } catch (e) {}
+      }
+      return resolve();
+    }
+    try {
+      const tx = db.transaction(store, 'readwrite');
+      tx.objectStore(store).put(val);
+      tx.oncomplete = resolve;
+      tx.onerror = resolve;
+    } catch (e) { resolve(); }
+  });
+}
+
+function dbGet(store, key) {
+  return new Promise(function(resolve) {
+    if (!db) return resolve(null);
+    try {
+      const req = db.transaction(store, 'readonly').objectStore(store).get(key);
+      req.onsuccess = function() { resolve(req.result); };
+      req.onerror = function() { resolve(null); };
+    } catch (e) { resolve(null); }
+  });
+}
+
+function dbGetAll(store) {
+  return new Promise(function(resolve) {
+    if (!db) {
+      try { return resolve(JSON.parse(localStorage.getItem('ss_boards_v2') || '[]')); } catch (e) { return resolve([]); }
+    }
+    try {
+      const req = db.transaction(store, 'readonly').objectStore(store).getAll();
+      req.onsuccess = function() { resolve(req.result || []); };
+      req.onerror = function() { resolve([]); };
+    } catch (e) { resolve([]); }
+  });
+}
+
+function dbDelete(store, key) {
+  return new Promise(function(resolve) {
+    if (!db) {
+      try { localStorage.setItem('ss_boards_v2', JSON.stringify(boards)); } catch (e) {}
+      return resolve();
+    }
+    try {
+      const tx = db.transaction(store, 'readwrite');
+      tx.objectStore(store).delete(key);
+      tx.oncomplete = resolve;
+      tx.onerror = resolve;
+    } catch (e) { resolve(); }
+  });
+}
+
+async function saveBoard() {
+  if (!currentBoard) return;
+  await dbPut('boards', currentBoard);
+}
+
+async function getAudioUrl(audioId) {
+  if (!audioId) return null;
+  if (urlCache.has(audioId)) return urlCache.get(audioId);
+  const rec = await dbGet('audio', audioId);
+  if (!rec || !rec.blob) return null;
+  const url = URL.createObjectURL(rec.blob);
+  urlCache.set(audioId, url);
+  return url;
+}
+
+async function storeAudioFile(file) {
+  const id = uid();
+  const url = URL.createObjectURL(file);
+  urlCache.set(id, url);
+  await dbPut('audio', { id: id, blob: file });
+  return id;
+}
+
+function stopAllAudio() {
+  musicPlayer.pause();
+  musicPlayer.currentTime = 0;
+  activeMusic = null;
+  envPlayers.forEach(function(p) { p.pause(); p.currentTime = 0; });
+  envPlayers.clear();
+  render();
+}
+
+/* --- NAVIGATION & SPLASH --- */
+document.getElementById('btnEnter').addEventListener('click', function() {
+  document.getElementById('splash').classList.add('hidden');
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (Ctx) new Ctx().resume();
+  } catch (e) {}
+});
+
+document.getElementById('btnBack').addEventListener('click', function() {
+  stopAllAudio();
+  currentBoard = null;
+  isEditMode = false;
+  render();
+});
+
+document.getElementById('btnStop').addEventListener('click', stopAllAudio);
+
+document.getElementById('btnEdit').addEventListener('click', function() {
+  isEditMode = !isEditMode;
+  render();
+});
+
+document.getElementById('btnNew').addEventListener('click', async function() {
+  const name = prompt('Soundscape Name:', 'New Soundscape');
+  if (name === null) return;
+  const b = {
+    id: uid(),
+    name: name.trim() || 'Untitled Soundscape',
+    color: '#6366f1',
+    music: {
+      volume: 0.8,
+      explore: { label: '🌲 Exploration', audioId: null, fileName: '' },
+      combat: { label: '⚔️ Combat', audioId: null, fileName: '' }
+    },
+    environments: [
+      { id: uid(), label: '🌧️ Rain', volume: 0.6, audioId: null, fileName: '' }
+    ],
+    oneShots: [
+      { id: uid(), label: '⚡ Thunder', color: '#3b82f6', audioId: null, fileName: '' }
+    ]
+  };
+  boards.push(b);
+  await dbPut('boards', b);
+  currentBoard = b;
+  isEditMode = true;
+  render();
+});
+
+/* --- BOARD META --- */
+document.getElementById('inpBoardName').addEventListener('input', function(e) {
+  if (!currentBoard) return;
+  currentBoard.name = e.target.value || 'Untitled';
+  document.getElementById('headerTitle').textContent = currentBoard.name;
+  saveBoard();
+});
+
+document.getElementById('inpBoardColor').addEventListener('input', function(e) {
+  if (!currentBoard) return;
+  currentBoard.color = e.target.value;
+  document.documentElement.style.setProperty('--accent', currentBoard.color);
+  saveBoard();
+});
+
+document.getElementById('btnDelBoard').addEventListener('click', async function() {
+  if (!currentBoard || !confirm('Delete "' + currentBoard.name + '"?')) return;
+  const id = currentBoard.id;
+  stopAllAudio();
+  boards = boards.filter(function(b) { return b.id !== id; });
+  await dbDelete('boards', id);
+  currentBoard = null;
+  isEditMode = false;
+  render();
+});
+
+/* --- SECTION 1: MUSIC --- */
+async function toggleMusic(mode) {
+  if (isEditMode || !currentBoard) return;
+  const track = currentBoard.music[mode];
+  if (!track.audioId) {
+    alert('Tap Edit to upload an audio track first.');
+    return;
+  }
+  if (activeMusic === mode) {
+    musicPlayer.pause();
+    musicPlayer.currentTime = 0;
+    activeMusic = null;
+  } else {
+    const url = await getAudioUrl(track.audioId);
+    if (!url) return;
+    musicPlayer.pause();
+    musicPlayer.src = url;
+    musicPlayer.volume = currentBoard.music.volume;
+    await musicPlayer.play();
+    activeMusic = mode;
+  }
+  render();
+}
+
+document.getElementById('padExplore').addEventListener('click', function(e) {
+  if (isEditMode || e.target.closest('#editExploreBox')) return;
+  toggleMusic('explore');
+});
+
+document.getElementById('padCombat').addEventListener('click', function(e) {
+  if (isEditMode || e.target.closest('#editCombatBox')) return;
+  toggleMusic('combat');
+});
+
+document.getElementById('inpExploreLabel').addEventListener('input', function(e) {
+  currentBoard.music.explore.label = e.target.value;
+  document.getElementById('lblExplore').textContent = e.target.value;
+  saveBoard();
+});
+
+document.getElementById('inpCombatLabel').addEventListener('input', function(e) {
+  currentBoard.music.combat.label = e.target.value;
+  document.getElementById('lblCombat').textContent = e.target.value;
+  saveBoard();
+});
+
+document.getElementById('fileExploreInput').addEventListener('change', async function(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  currentBoard.music.explore.audioId = await storeAudioFile(file);
+  currentBoard.music.explore.fileName = file.name;
+  await saveBoard();
+  render();
+});
+
+document.getElementById('fileCombatInput').addEventListener('change', async function(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  currentBoard.music.combat.audioId = await storeAudioFile(file);
+  currentBoard.music.combat.fileName = file.name;
+  await saveBoard();
+  render();
+});
+
+document.getElementById('musicVolSlider').addEventListener('input', function(e) {
+  if (!currentBoard) return;
+  const v = parseFloat(e.target.value);
+  currentBoard.music.volume = v;
+  musicPlayer.volume = v;
+  document.getElementById('musicVolText').textContent = Math.round(v * 100) + '%';
+});
+document.getElementById('musicVolSlider').addEventListener('change', saveBoard);
+
+/* --- SECTION 2: ADD LOOP --- */
+document.getElementById('btnAddEnv').addEventListener('click', async function() {
+  if (!currentBoard || currentBoard.environments.length >= 6) return;
+  currentBoard.environments.push({
+    id: uid(),
+    label: 'Loop ' + (currentBoard.environments.length + 1),
+    volume: 0.7,
+    audioId: null,
+    fileName: ''
+  });
+  await saveBoard();
+  render();
+});
+
+/* --- SECTION 3: ADD ONE-SHOT --- */
+document.getElementById('btnAddOs').addEventListener('click', async function() {
+  if (!currentBoard || currentBoard.oneShots.length >= 12) return;
+  currentBoard.oneShots.push({
+    id: uid(),
+    label: 'FX ' + (currentBoard.oneShots.length + 1),
+    color: '#4f46e5',
+    audioId: null,
+    fileName: ''
+  });
+  await saveBoard();
+  render();
+});
+
+/* --- MAIN RENDER --- */
+function render() {
+  const libView = document.getElementById('libraryView');
+  const brdView = document.getElementById('boardView');
+
+  document.getElementById('btnBack').classList.toggle('hidden', !currentBoard);
+  document.getElementById('btnStop').classList.toggle('hidden', !currentBoard);
+  document.getElementById('btnEdit').classList.toggle('hidden', !currentBoard);
+  document.getElementById('btnNew').classList.toggle('hidden', !!currentBoard);
+
+
+    if (!currentBoard) {
+      libView.classList.remove('hidden');
+      brdView.classList.add('hidden');
+      document.getElementById('headerTitle').textContent = 'Soundscape Library';
+      document.documentElement.style.setProperty('--accent', '#6366f1');
+
+      libView.innerHTML = '';
+      if (boards.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'empty';
+        empty.textContent = 'No soundscapes yet. Tap + New to create one.';
+        libView.appendChild(empty);
+        return;
+      }
+
+      boards.forEach(function(b) {
+        const card = document.createElement('div');
+        card.className = 'card row';
+        card.style.cursor = 'pointer';
+
+        const info = document.createElement('div');
+        const title = document.createElement('div');
+        title.style.fontWeight = '700';
+        title.style.fontSize = '16px';
+        title.textContent = b.name;
+
+        const meta = document.createElement('div');
+        meta.style.fontSize = '12px';
+        meta.style.color = 'var(--muted)';
+        meta.style.marginTop = '4px';
+        meta.textContent = b.environments.length + ' Loops • ' + b.oneShots.length + ' One-Shots';
+
+        info.appendChild(title);
+        info.appendChild(meta);
+
+        const openBtn = document.createElement('button');
+        openBtn.type = 'button';
+        openBtn.className = 'btn-sm btn-primary';
+        openBtn.style.background = b.color || '#6366f1';
+        openBtn.textContent = 'Open';
+
+        card.appendChild(info);
+        card.appendChild(openBtn);
+        card.addEventListener('click', function() {
+          currentBoard = b;
+          isEditMode = false;
+          render();
+        });
+        libView.appendChild(card);
+      });
+      return;
+    }
+
+    libView.classList.add('hidden');
+    brdView.classList.remove('hidden');
+    document.documentElement.style.setProperty('--accent', currentBoard.color || '#6366f1');
+    document.getElementById('headerTitle').textContent = currentBoard.name;
+    document.getElementById('btnEdit').textContent = isEditMode ? '✓ Done' : '✏️ Edit';
+    document.getElementById('btnEdit').classList.toggle('btn-primary', isEditMode);
+
+    document.getElementById('metaCard').classList.toggle('hidden', !isEditMode);
+    document.getElementById('inpBoardName').value = currentBoard.name;
+    document.getElementById('inpBoardColor').value = currentBoard.color || '#6366f1';
+
+    /* Render Section 1 */
+    document.getElementById('padExplore').classList.toggle('active-explore', activeMusic === 'explore');
+    document.getElementById('padCombat').classList.toggle('active-combat', activeMusic === 'combat');
+    document.getElementById('lblExplore').textContent = currentBoard.music.explore.label;
+    document.getElementById('fileExploreName').textContent = currentBoard.music.explore.fileName || 'No audio loaded';
+    document.getElementById('inpExploreLabel').value = currentBoard.music.explore.label;
+
+    document.getElementById('lblCombat').textContent = currentBoard.music.combat.label;
+    document.getElementById('fileCombatName').textContent = currentBoard.music.combat.fileName || 'No audio loaded';
+    document.getElementById('inpCombatLabel').value = currentBoard.music.combat.label;
+
+    document.getElementById('editExploreBox').classList.toggle('hidden', !isEditMode);
+    document.getElementById('editCombatBox').classList.toggle('hidden', !isEditMode);
+
+    document.getElementById('musicVolSlider').value = currentBoard.music.volume;
+    document.getElementById('musicVolText').textContent = Math.round(currentBoard.music.volume * 100) + '%';
+    document.getElementById('musicStatus').textContent =
+      activeMusic === 'explore' ? 'Playing Exploration' :
+      activeMusic === 'combat' ? 'Playing Combat' : 'Stopped';
+
+    /* Render Section 2: Environment Loops */
+    document.getElementById('envCount').textContent = currentBoard.environments.length;
+    document.getElementById('btnAddEnv').classList.toggle('hidden', !isEditMode || currentBoard.environments.length >= 6);
+
+    const envList = document.getElementById('envList');
+    envList.innerHTML = '';
+    if (currentBoard.environments.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'empty';
+      empty.textContent = 'No environment loops yet (up to 6).';
+      envList.appendChild(empty);
+    }
+
+    currentBoard.environments.forEach(function(env, index) {
+      const isPlaying = envPlayers.has(env.id);
+      const item = document.createElement('div');
+      item.className = 'env-item' + (isPlaying ? ' playing' : '');
+
+      const topRow = document.createElement('div');
+      topRow.className = 'row';
+      topRow.style.cursor = 'pointer';
+
+      const nameEl = document.createElement('strong');
+      nameEl.style.fontSize = '15px';
+      nameEl.textContent = env.label;
+
+      const pill = document.createElement('span');
+      pill.className = 'pill';
+      pill.textContent = isPlaying ? 'ON' : (env.audioId ? 'OFF' : 'EMPTY');
+
+      topRow.appendChild(nameEl);
+      topRow.appendChild(pill);
+
+      topRow.addEventListener('click', async function() {
+        if (isEditMode) return;
+        if (!env.audioId) {
+          alert('Tap Edit to upload an audio loop.');
+          return;
+        }
+        if (envPlayers.has(env.id)) {
+          const p = envPlayers.get(env.id);
+          p.pause();
+          p.currentTime = 0;
+          envPlayers.delete(env.id);
+        } else {
+          const url = await getAudioUrl(env.audioId);
+          if (!url) return;
+          const p = new Audio(url);
+          p.loop = true;
+          p.playsInline = true;
+          p.volume = env.volume;
+          await p.play();
+          envPlayers.set(env.id, p);
+        }
+        render();
+      });
+
+      const sliderRow = document.createElement('div');
+      sliderRow.className = 'slider-row';
+      sliderRow.style.marginTop = '10px';
+
+      const volLbl = document.createElement('strong');
+      volLbl.textContent = 'VOL';
+
+      const slider = document.createElement('input');
+      slider.type = 'range';
+      slider.min = '0';
+      slider.max = '1';
+      slider.step = '0.01';
+      slider.value = env.volume;
+
+      const volVal = document.createElement('span');
+      volVal.style.minWidth = '34px';
+      volVal.style.textAlign = 'right';
+      volVal.textContent = Math.round(env.volume * 100) + '%';
+
+      slider.addEventListener('input', function(e) {
+        const v = parseFloat(e.target.value);
+        env.volume = v;
+        volVal.textContent = Math.round(v * 100) + '%';
+        if (envPlayers.has(env.id)) envPlayers.get(env.id).volume = v;
+      });
+      slider.addEventListener('change', saveBoard);
+
+      sliderRow.appendChild(volLbl);
+      sliderRow.appendChild(slider);
+      sliderRow.appendChild(volVal);
+
+      item.appendChild(topRow);
+      item.appendChild(sliderRow);
+
+      if (isEditMode) {
+        const editBox = document.createElement('div');
+        editBox.className = 'edit-divider';
+
+        const editRow = document.createElement('div');
+        editRow.className = 'row';
+
+        const nameInp = document.createElement('input');
+        nameInp.type = 'text';
+        nameInp.value = env.label;
+        nameInp.placeholder = 'Loop Name';
+        nameInp.addEventListener('input', function(e) {
+          env.label = e.target.value;
+          nameEl.textContent = e.target.value;
+          saveBoard();
+        });
+
+        const fileLbl = document.createElement('label');
+        fileLbl.className = 'file-btn';
+        fileLbl.textContent = env.fileName ? 'Replace' : 'Audio';
+
+        const fileInp = document.createElement('input');
+        fileInp.type = 'file';
+        fileInp.accept = 'audio/*';
+        fileInp.addEventListener('change', async function(e) {
+          const f = e.target.files[0];
+          if (!f) return;
+          env.audioId = await storeAudioFile(f);
+          env.fileName = f.name;
+          await saveBoard();
+          render();
+        });
+        fileLbl.appendChild(fileInp);
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'btn-sm btn-danger';
+        delBtn.textContent = '✕';
+        delBtn.addEventListener('click', async function() {
+          if (envPlayers.has(env.id)) {
+            envPlayers.get(env.id).pause();
+            envPlayers.delete(env.id);
+          }
+          currentBoard.environments.splice(index, 1);
+          await saveBoard();
+          render();
+        });
+
+        editRow.appendChild(nameInp);
+        editRow.appendChild(fileLbl);
+        editRow.appendChild(delBtn);
+
+        const fileSub = document.createElement('div');
+        fileSub.style.fontSize = '11px';
+        fileSub.style.color = 'var(--muted)';
+        fileSub.textContent = env.fileName || 'No file selected';
+
+        editBox.appendChild(editRow);
+        editBox.appendChild(fileSub);
+        item.appendChild(editBox);
+      }
+
+      envList.appendChild(item);
+    });
+
+    /* Render Section 3: One-Shots */
+    document.getElementById('osCount').textContent = currentBoard.oneShots.length;
+    document.getElementById('btnAddOs').classList.toggle('hidden', !isEditMode || currentBoard.oneShots.length >= 12);
+
+    const osGrid = document.getElementById('osGrid');
+    osGrid.innerHTML = '';
+    if (currentBoard.oneShots.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'empty';
+      empty.style.gridColumn = '1 / -1';
+      empty.textContent = 'No one-shots yet (up to 12).';
+      osGrid.appendChild(empty);
+    }
+
+    currentBoard.oneShots.forEach(function(os, index) {
+      const pad = document.createElement('div');
+      pad.className = 'os-pad';
+      pad.style.background = isEditMode ? 'var(--surface-2)' : (os.color || 'var(--surface-2)');
+
+      if (!isEditMode) {
+        const title = document.createElement('div');
+        title.textContent = os.label;
+
+
+        pad.appendChild(title);
+
+        if (!os.audioId) {
+          const sub = document.createElement('div');
+          sub.style.fontSize = '10px';
+          sub.style.opacity = '0.7';
+          sub.style.marginTop = '4px';
+          sub.textContent = 'Empty';
+          pad.appendChild(sub);
+        }
+
+        pad.addEventListener('click', async function() {
+          if (!os.audioId) {
+            alert('Tap Edit to upload a sound effect.');
+            return;
+          }
+          const url = await getAudioUrl(os.audioId);
+          if (!url) return;
+          const sfx = new Audio(url);
+          sfx.playsInline = true;
+          sfx.play();
+          pad.classList.add('flash');
+          setTimeout(function() { pad.classList.remove('flash'); }, 150);
+        });
+      } else {
+        const nameInp = document.createElement('input');
+        nameInp.type = 'text';
+        nameInp.value = os.label;
+        nameInp.style.textAlign = 'center';
+        nameInp.style.marginBottom = '6px';
+        nameInp.addEventListener('input', function(e) {
+          os.label = e.target.value;
+          saveBoard();
+        });
+
+        const ctrlRow = document.createElement('div');
+        ctrlRow.className = 'row';
+        ctrlRow.style.width = '100%';
+
+        const colInp = document.createElement('input');
+        colInp.type = 'color';
+        colInp.value = os.color || '#4f46e5';
+        colInp.addEventListener('input', function(e) {
+          os.color = e.target.value;
+          saveBoard();
+        });
+
+        const fileLbl = document.createElement('label');
+        fileLbl.className = 'file-btn';
+        fileLbl.style.flex = '1';
+        fileLbl.textContent = os.fileName ? '✓ Clip' : 'Audio';
+
+        const fileInp = document.createElement('input');
+        fileInp.type = 'file';
+        fileInp.accept = 'audio/*';
+        fileInp.addEventListener('change', async function(e) {
+          const f = e.target.files[0];
+          if (!f) return;
+          os.audioId = await storeAudioFile(f);
+          os.fileName = f.name;
+          await saveBoard();
+          render();
+        });
+        fileLbl.appendChild(fileInp);
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'btn-sm btn-danger';
+        delBtn.style.padding = '6px 8px';
+        delBtn.textContent = '✕';
+        delBtn.addEventListener('click', async function() {
+          currentBoard.oneShots.splice(index, 1);
+          await saveBoard();
+          render();
+        });
+
+        ctrlRow.appendChild(colInp);
+        ctrlRow.appendChild(fileLbl);
+        ctrlRow.appendChild(delBtn);
+
+        pad.appendChild(nameInp);
+        pad.appendChild(ctrlRow);
+      }
+
+      osGrid.appendChild(pad);
+    });
+  }
+
+  /* --- BOOT --- */
+  (async function init() {
+    await openDB();
+    boards = await dbGetAll('boards');
+    if (boards.length === 0) {
+      const starter = {
+        id: uid(),
+        name: 'Tavern & Dungeon',
+        color: '#6366f1',
+        music: {
+          volume: 0.8,
+          explore: { label: '🌲 Exploration', audioId: null, fileName: '' },
+          combat: { label: '⚔️ Combat', audioId: null, fileName: '' }
+        },
+        environments: [
+          { id: uid(), label: '🌧️ Rain', volume: 0.6, audioId: null, fileName: '' },
+          { id: uid(), label: '🔥 Campfire', volume: 0.6, audioId: null, fileName: '' }
+        ],
+        oneShots: [
+          { id: uid(), label: '⚡ Thunder', color: '#3b82f6', audioId: null, fileName: '' },
+          { id: uid(), label: '🗡️ Sword Clash', color: '#ef4444', audioId: null, fileName: '' },
+          { id: uid(), label: '🐺 Wolf Howl', color: '#8b5cf6', audioId: null, fileName: '' }
+        ]
+      };
+      boards.push(starter);
+      await dbPut('boards', starter);
+    }
+    render();
+  })();
+})();
+</script>
+</body>
+</html>
