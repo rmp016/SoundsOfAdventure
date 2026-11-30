@@ -141,10 +141,11 @@
 <body>
 
 <div id="splash">
-  <div class="splash-icon">🎛️</div>
+  <div class="splash-icon">🔒</div>
   <h1 style="margin:0 0 8px">SoundScape Studio</h1>
-  <p style="color:var(--muted);max-width:270px;margin:0 0 28px;line-height:1.45">Custom layered soundboards with adaptive music, environment loops, and one-shots.</p>
-  <button type="button" class="btn-enter" id="btnEnter">Enter Studio</button>
+  <p style="color:var(--muted);max-width:260px;margin:0 0 20px">Enter your PIN to unlock.</p>
+  <input type="password" id="pinInput" inputmode="numeric" placeholder="Enter PIN" style="max-width:180px;text-align:center;font-size:18px;margin-bottom:14px;letter-spacing:4px">
+  <button type="button" class="btn-enter" id="btnEnter">Unlock Studio</button>
 </div>
 
 <header>
@@ -348,13 +349,26 @@ function stopAllAudio() {
 }
 
 /* --- NAVIGATION & SPLASH --- */
-document.getElementById('btnEnter').addEventListener('click', function() {
-  document.getElementById('splash').classList.add('hidden');
-  try {
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    if (Ctx) new Ctx().resume();
-  } catch (e) {}
-});
+  const APP_PIN = '2222'; // <-- Change this to your PIN
+
+  if (localStorage.getItem('ss_unlocked') === APP_PIN) {
+    document.getElementById('splash').classList.add('hidden');
+  }
+
+  document.getElementById('btnEnter').addEventListener('click', function() {
+    const entered = document.getElementById('pinInput').value;
+    if (entered !== APP_PIN) {
+      alert('Incorrect PIN');
+      return;
+    }
+    localStorage.setItem('ss_unlocked', APP_PIN);
+    document.getElementById('splash').classList.add('hidden');
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (Ctx) new Ctx().resume();
+    } catch (e) {}
+  });
+
 
 document.getElementById('btnBack').addEventListener('click', function() {
   stopAllAudio();
