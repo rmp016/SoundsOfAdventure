@@ -746,16 +746,17 @@ function render() {
 
         const fileInp = document.createElement('input');
         fileInp.type = 'file';
-        fileInp.accept = 'audio/*';
+        fileInp.accept = 'audio/*,.mp3,.m4a,.wav,.aac,.ogg,.flac';
+        fileInp.style.width = '100%';
         fileInp.addEventListener('change', async function(e) {
-          const f = e.target.files[0];
+          const f = e.target.files && e.target.files[0];
           if (!f) return;
           env.audioId = await storeAudioFile(f);
           env.fileName = f.name;
           await saveBoard();
           render();
         });
-        fileLbl.appendChild(fileInp);
+        editRow.appendChild(fileInp);
 
         const delBtn = document.createElement('button');
         delBtn.type = 'button';
@@ -866,16 +867,17 @@ function render() {
 
         const fileInp = document.createElement('input');
         fileInp.type = 'file';
-        fileInp.accept = 'accept=".mp3,.wav,.m4a,.aac,.ogg,.flac,audio/mpeg,audio/mp4,audio/wav,audio/x-m4a"';
+        fileInp.accept = 'audio/*,.mp3,.m4a,.wav,.aac,.ogg,.flac';
+        fileInp.style.width = '100%';
         fileInp.addEventListener('change', async function(e) {
-          const f = e.target.files[0];
+          const f = e.target.files && e.target.files[0];
           if (!f) return;
           os.audioId = await storeAudioFile(f);
           os.fileName = f.name;
           await saveBoard();
           render();
         });
-        fileLbl.appendChild(fileInp);
+        ctrlRow.appendChild(fileInp);
 
         const delBtn = document.createElement('button');
         delBtn.type = 'button';
